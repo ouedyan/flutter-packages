@@ -18,12 +18,38 @@ class PolylineController implements PolylineOptionsSink {
   private final String googleMapsPolylineId;
   private boolean consumeTapEvents;
   private final float density;
+  private final long madeWidth;
+  private final boolean madeStyled;
 
   PolylineController(Polyline polyline, boolean consumeTapEvents, float density) {
+    this(polyline, consumeTapEvents, density, 0, false);
+  }
+
+  /**
+   * {@code madeWidth} and {@code madeStyled} are the width (in logical pixels) and whether it had a
+   * gradient or a texture when the polyline was added: the width its spans keep
+   * (PolylinesController).
+   */
+  PolylineController(
+      Polyline polyline,
+      boolean consumeTapEvents,
+      float density,
+      long madeWidth,
+      boolean madeStyled) {
     this.polyline = polyline;
     this.consumeTapEvents = consumeTapEvents;
     this.density = density;
     this.googleMapsPolylineId = polyline.getId();
+    this.madeWidth = madeWidth;
+    this.madeStyled = madeStyled;
+  }
+
+  long madeWidth() {
+    return madeWidth;
+  }
+
+  boolean madeStyled() {
+    return madeStyled;
   }
 
   void remove() {
