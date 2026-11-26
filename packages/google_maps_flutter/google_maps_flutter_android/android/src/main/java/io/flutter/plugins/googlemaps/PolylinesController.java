@@ -10,13 +10,14 @@ import androidx.annotation.VisibleForTesting;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.model.Polyline;
 import com.google.android.gms.maps.model.PolylineOptions;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 class PolylinesController {
 
-  private final Map<String, PolylineController> polylineIdToController;
+  @VisibleForTesting final Map<String, PolylineController> polylineIdToController;
   private final Map<String, String> googleMapsPolylineIdToDartPolylineId;
   private final @NonNull MapsCallbackApi flutterApi;
   private GoogleMap googleMap;
@@ -88,23 +89,41 @@ class PolylinesController {
         Convert.interpretPolylineOptions(
             polyline, polylineBuilder, assetManager, density, bitmapDescriptorFactoryWrapper);
     PolylineOptions options = polylineBuilder.build();
-    addPolyline(polylineId, options, polylineBuilder.consumeTapEvents());
-  }
-
-  private void addPolyline(
-      String polylineId, PolylineOptions polylineOptions, boolean consumeTapEvents) {
-    final Polyline polyline = googleMap.addPolyline(polylineOptions);
-    PolylineController controller = new PolylineController(polyline, consumeTapEvents, density);
+    final Polyline added = googleMap.addPolyline(options);
+    PolylineController controller =
+        new PolylineController(
+            added,
+            polylineBuilder.consumeTapEvents(),
+            density,
+            polyline.getWidth(),
+            isStyled(polyline));
     polylineIdToController.put(polylineId, controller);
-    googleMapsPolylineIdToDartPolylineId.put(polyline.getId(), polylineId);
+    googleMapsPolylineIdToDartPolylineId.put(added.getId(), polylineId);
   }
 
   private void changePolyline(@NonNull PlatformPolyline polyline) {
     String polylineId = polyline.getPolylineId();
     PolylineController polylineController = polylineIdToController.get(polylineId);
-    if (polylineController != null) {
-      Convert.interpretPolylineOptions(
-          polyline, polylineController, assetManager, density, bitmapDescriptorFactoryWrapper);
+    if (polylineController == null) {
+      return;
     }
+    // The Maps SDK copies a polyline's width into the stroke style of each of its spans only when
+    // the polyline is added (PolylineOptions), and neither Polyline.setWidth nor Polyline.setSpans
+    // changes that width later: a gradient or textured line would keep the width it was made with,
+    // and one given its spans after it was made would not draw them at its width. Such a polyline
+    // is made again; every other change is applied in place.
+    if (isStyled(polyline)
+        && (!polylineController.madeStyled()
+            || polylineController.madeWidth() != polyline.getWidth())) {
+      removePolylines(Collections.singletonList(polylineId));
+      addPolyline(polyline);
+      return;
+    }
+    Convert.interpretPolylineOptions(
+        polyline, polylineController, assetManager, density, bitmapDescriptorFactoryWrapper);
+  }
+
+  private static boolean isStyled(@NonNull PlatformPolyline polyline) {
+    return polyline.getGradient() != null || polyline.getTexture() != null;
   }
 }

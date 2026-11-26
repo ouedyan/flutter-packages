@@ -1,3 +1,8 @@
+## 2.22.2
+
+* Makes a polyline with a gradient or texture again when its width changes or it gains
+  one, as the Maps SDK keeps the width it was added with in its spans.
+
 ## 2.22.1
 
 * Forwards the activity's pause callback to the map view.
