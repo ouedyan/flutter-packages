@@ -388,6 +388,11 @@ class GoogleMapController
     if (pointOfInterest.placeId != null) {
       flutterApi.onPointOfInterestTap(pointOfInterest.placeId, ResultUtilsKt.emptyContinuation());
     }
+    // The SDK gives a tap on one of its own places to this listener alone,
+    // so a map that places things where it is tapped lost every tap on a
+    // labelled place (a satellite map shows them whatever its style says).
+    // The tap is the map's too, at the place's position.
+    flutterApi.onTap(Convert.latLngToPigeon(pointOfInterest.latLng), ResultUtilsKt.emptyContinuation());
   }
 
   @Override

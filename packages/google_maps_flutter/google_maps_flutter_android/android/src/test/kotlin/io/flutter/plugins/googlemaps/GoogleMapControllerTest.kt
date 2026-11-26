@@ -247,6 +247,17 @@ class GoogleMapControllerTest {
   }
 
   @Test
+  fun onPoiClickIsAlsoATapOnTheMapAtThePlace() = runTest {
+    val googleMapController = createGoogleMapControllerWithMockedDependencies()
+    googleMapController.onMapReady(mockGoogleMap)
+
+    val pointOfInterest = PointOfInterest(LatLng(12.37, -1.52), "place-123", "Test Place")
+    googleMapController.onPoiClick(pointOfInterest)
+
+    verify(flutterApi, times(1)).onTap(eq(PlatformLatLng(12.37, -1.52)))
+  }
+
+  @Test
   fun setInitialHeatmaps() {
     val googleMapController = createGoogleMapControllerWithMockedDependencies()
 

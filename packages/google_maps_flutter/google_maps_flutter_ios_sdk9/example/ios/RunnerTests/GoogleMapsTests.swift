@@ -57,6 +57,12 @@ class MockMapEventHandler: TestMapEventHandler {
     pointOfInterestTapContinuation?.resume()
     pointOfInterestTapContinuation = nil
   }
+
+  var lastTapPosition: PlatformLatLng?
+
+  override func didTap(at positionArg: PlatformLatLng) async throws {
+    lastTapPosition = positionArg
+  }
 }
 
 class StubPluginRegistrar: NSObject, FlutterPluginRegistrar {
@@ -218,6 +224,38 @@ class StubPluginRegistrar: NSObject, FlutterPluginRegistrar {
     await poiTapReceived
 
     #expect(mapEventHandler.lastTappedPointOfInterestPlaceIdentifier == "place-123")
+  }
+
+  @Test func didTapPOIIsAlsoATapOnTheMapAtThePlace() async {
+    let mapViewOptions = GMSMapViewOptions()
+    mapViewOptions.frame = CGRect(x: 0, y: 0, width: 100, height: 100)
+    mapViewOptions.camera = GMSCameraPosition(latitude: 0, longitude: 0, zoom: 0)
+    let mapView = PartiallyMockedMapView(options: mapViewOptions)
+    let mapEventHandler = MockMapEventHandler()
+    let controller = GoogleMapController(
+      mapView: mapView,
+      viewIdentifier: 0,
+      creationParameters: emptyCreationParameters(),
+      assetProvider: TestAssetProvider(),
+      binaryMessenger: StubBinaryMessenger(),
+      callbackHandler: mapEventHandler,
+      tileProvider: mapEventHandler
+    )
+
+    controller.mapView(
+      mapView,
+      didTapPOIWithPlaceID: "place-123",
+      name: "Test Place",
+      location: CLLocationCoordinate2DMake(12.37, -1.52)
+    )
+    // The callbacks run in a task: wait for the tap a second at most, so a
+    // missing tap fails instead of waiting forever
+    for _ in 0..<100 where mapEventHandler.lastTapPosition == nil {
+      try? await Task.sleep(nanoseconds: 10_000_000)
+    }
+
+    #expect(mapEventHandler.lastTapPosition?.latitude == 12.37)
+    #expect(mapEventHandler.lastTapPosition?.longitude == -1.52)
   }
 
   @Test func inspectorAPICameraPosition() throws {
