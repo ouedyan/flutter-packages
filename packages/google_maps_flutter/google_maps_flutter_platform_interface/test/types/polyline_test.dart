@@ -102,5 +102,78 @@ void main() {
       expect(a, isNot(other));
       expect(a, isNot(none));
     });
+    const kSpans = <PolylineSpan>[
+      PolylineSpan(from: Color(0xFF1B2A4A), to: Color(0xFFF5A524), segments: 3),
+      PolylineSpan.solid(Color(0x8CF5A524), segments: 2),
+    ];
+
+    test('defaults to no spans', () {
+      expect(const Polyline(polylineId: kId).spans, isNull);
+    });
+
+    test('toJson serializes spans in order', () {
+      final json = const Polyline(polylineId: kId, spans: kSpans).toJson() as Map<String, Object>;
+
+      expect(json['spans'], <Object>[
+        <String, Object>{'from': 0xFF1B2A4A, 'to': 0xFFF5A524, 'segments': 3},
+        <String, Object>{'from': 0x8CF5A524, 'to': 0x8CF5A524, 'segments': 2},
+      ]);
+      expect(
+        (const Polyline(polylineId: kId).toJson() as Map<String, Object>).containsKey('spans'),
+        isFalse,
+      );
+    });
+
+    test('copyWith sets and keeps spans', () {
+      final Polyline copy = const Polyline(polylineId: kId).copyWith(spansParam: kSpans);
+
+      expect(copy.spans, kSpans);
+      expect(copy.copyWith(widthParam: 4).spans, kSpans);
+    });
+
+    test('clone copies the spans list', () {
+      final spans = List<PolylineSpan>.of(kSpans);
+      final Polyline clone = Polyline(polylineId: kId, spans: spans).clone();
+
+      expect(clone.spans, kSpans);
+      expect(identical(clone.spans, spans), isFalse);
+    });
+
+    test('equality compares spans values', () {
+      const a = Polyline(polylineId: kId, spans: kSpans);
+      final b = Polyline(polylineId: kId, spans: List<PolylineSpan>.of(kSpans));
+      final reordered = Polyline(polylineId: kId, spans: kSpans.reversed.toList());
+      const longer = Polyline(
+        polylineId: kId,
+        spans: <PolylineSpan>[
+          PolylineSpan(from: Color(0xFF1B2A4A), to: Color(0xFFF5A524), segments: 4),
+          PolylineSpan.solid(Color(0x8CF5A524), segments: 2),
+        ],
+      );
+
+      expect(a, b);
+      expect(a, isNot(reordered));
+      expect(a, isNot(longer));
+      expect(a, isNot(const Polyline(polylineId: kId)));
+    });
+
+    test('a span of no segment asserts', () {
+      expect(
+        () => PolylineSpan(
+          from: const Color(0xFF000000),
+          to: const Color(0xFF000000),
+          segments: int.parse('0'),
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('a solid span has one color at both ends', () {
+      const span = PolylineSpan.solid(Color(0xFF123456), segments: 5);
+
+      expect(span.from, const Color(0xFF123456));
+      expect(span.to, const Color(0xFF123456));
+      expect(span.segments, 5);
+    });
   });
 }

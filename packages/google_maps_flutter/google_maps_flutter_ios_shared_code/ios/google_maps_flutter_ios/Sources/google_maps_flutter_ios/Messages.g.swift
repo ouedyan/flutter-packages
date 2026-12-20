@@ -1237,6 +1237,9 @@ struct PlatformPolyline: Hashable, CustomStringConvertible {
   var zIndex: Int64
   /// The gradient drawn along the whole line instead of [color], if any.
   var gradient: PlatformPolylineGradient? = nil
+  /// The spans the line is drawn with, one after the other, instead of
+  /// [color] or [gradient], if any.
+  var spans: [PlatformPolylineSpan]? = nil
   /// The image repeated along the line, if any.
   var texture: PlatformBitmap? = nil
 
@@ -1253,7 +1256,8 @@ struct PlatformPolyline: Hashable, CustomStringConvertible {
     let width = pigeonVar_list[8] as! Int64
     let zIndex = pigeonVar_list[9] as! Int64
     let gradient: PlatformPolylineGradient? = nilOrValue(pigeonVar_list[10])
-    let texture: PlatformBitmap? = nilOrValue(pigeonVar_list[11])
+    let spans: [PlatformPolylineSpan]? = nilOrValue(pigeonVar_list[11])
+    let texture: PlatformBitmap? = nilOrValue(pigeonVar_list[12])
 
     return PlatformPolyline(
       polylineId: polylineId,
@@ -1267,6 +1271,7 @@ struct PlatformPolyline: Hashable, CustomStringConvertible {
       width: width,
       zIndex: zIndex,
       gradient: gradient,
+      spans: spans,
       texture: texture
     )
   }
@@ -1283,6 +1288,7 @@ struct PlatformPolyline: Hashable, CustomStringConvertible {
       width,
       zIndex,
       gradient,
+      spans,
       texture,
     ]
   }
@@ -1301,6 +1307,7 @@ struct PlatformPolyline: Hashable, CustomStringConvertible {
       && MessagesPigeonInternal.deepEquals(lhs.width, rhs.width)
       && MessagesPigeonInternal.deepEquals(lhs.zIndex, rhs.zIndex)
       && MessagesPigeonInternal.deepEquals(lhs.gradient, rhs.gradient)
+      && MessagesPigeonInternal.deepEquals(lhs.spans, rhs.spans)
       && MessagesPigeonInternal.deepEquals(lhs.texture, rhs.texture)
   }
 
@@ -1317,12 +1324,13 @@ struct PlatformPolyline: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: width, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: zIndex, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: gradient, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: spans, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: texture, hasher: &hasher)
   }
 
   public var description: String {
     return
-      "PlatformPolyline(polylineId: \(String(describing: polylineId)), consumesTapEvents: \(String(describing: consumesTapEvents)), color: \(String(describing: color)), geodesic: \(String(describing: geodesic)), jointType: \(String(describing: jointType)), patterns: \(String(describing: patterns)), points: \(String(describing: points)), visible: \(String(describing: visible)), width: \(String(describing: width)), zIndex: \(String(describing: zIndex)), gradient: \(String(describing: gradient)), texture: \(String(describing: texture)))"
+      "PlatformPolyline(polylineId: \(String(describing: polylineId)), consumesTapEvents: \(String(describing: consumesTapEvents)), color: \(String(describing: color)), geodesic: \(String(describing: geodesic)), jointType: \(String(describing: jointType)), patterns: \(String(describing: patterns)), points: \(String(describing: points)), visible: \(String(describing: visible)), width: \(String(describing: width)), zIndex: \(String(describing: zIndex)), gradient: \(String(describing: gradient)), spans: \(String(describing: spans)), texture: \(String(describing: texture)))"
   }
 }
 
@@ -1367,6 +1375,56 @@ struct PlatformPolylineGradient: Hashable, CustomStringConvertible {
   public var description: String {
     return
       "PlatformPolylineGradient(startColor: \(String(describing: startColor)), endColor: \(String(describing: endColor)))"
+  }
+}
+
+/// Pigeon equivalent of the PolylineSpan class: a stretch of a polyline,
+/// [segments] segments long, its color going from [fromColor] to [toColor].
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct PlatformPolylineSpan: Hashable, CustomStringConvertible {
+  var fromColor: PlatformColor
+  var toColor: PlatformColor
+  var segments: Int64
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> PlatformPolylineSpan? {
+    let fromColor = pigeonVar_list[0] as! PlatformColor
+    let toColor = pigeonVar_list[1] as! PlatformColor
+    let segments = pigeonVar_list[2] as! Int64
+
+    return PlatformPolylineSpan(
+      fromColor: fromColor,
+      toColor: toColor,
+      segments: segments
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      fromColor,
+      toColor,
+      segments,
+    ]
+  }
+  static func == (lhs: PlatformPolylineSpan, rhs: PlatformPolylineSpan) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.fromColor, rhs.fromColor)
+      && MessagesPigeonInternal.deepEquals(lhs.toColor, rhs.toColor)
+      && MessagesPigeonInternal.deepEquals(lhs.segments, rhs.segments)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("PlatformPolylineSpan")
+    MessagesPigeonInternal.deepHash(value: fromColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: toColor, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: segments, hasher: &hasher)
+  }
+
+  public var description: String {
+    return
+      "PlatformPolylineSpan(fromColor: \(String(describing: fromColor)), toColor: \(String(describing: toColor)), segments: \(String(describing: segments)))"
   }
 }
 
@@ -2720,48 +2778,50 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
     case 154:
       return PlatformPolylineGradient.fromList(self.readValue() as! [Any?])
     case 155:
-      return PlatformPatternItem.fromList(self.readValue() as! [Any?])
+      return PlatformPolylineSpan.fromList(self.readValue() as! [Any?])
     case 156:
-      return PlatformTile.fromList(self.readValue() as! [Any?])
+      return PlatformPatternItem.fromList(self.readValue() as! [Any?])
     case 157:
-      return PlatformTileOverlay.fromList(self.readValue() as! [Any?])
+      return PlatformTile.fromList(self.readValue() as! [Any?])
     case 158:
-      return PlatformEdgeInsets.fromList(self.readValue() as! [Any?])
+      return PlatformTileOverlay.fromList(self.readValue() as! [Any?])
     case 159:
-      return PlatformLatLng.fromList(self.readValue() as! [Any?])
+      return PlatformEdgeInsets.fromList(self.readValue() as! [Any?])
     case 160:
-      return PlatformLatLngBounds.fromList(self.readValue() as! [Any?])
+      return PlatformLatLng.fromList(self.readValue() as! [Any?])
     case 161:
-      return PlatformCameraTargetBounds.fromList(self.readValue() as! [Any?])
+      return PlatformLatLngBounds.fromList(self.readValue() as! [Any?])
     case 162:
-      return PlatformGroundOverlay.fromList(self.readValue() as! [Any?])
+      return PlatformCameraTargetBounds.fromList(self.readValue() as! [Any?])
     case 163:
-      return PlatformMapViewCreationParams.fromList(self.readValue() as! [Any?])
+      return PlatformGroundOverlay.fromList(self.readValue() as! [Any?])
     case 164:
-      return PlatformMapConfiguration.fromList(self.readValue() as! [Any?])
+      return PlatformMapViewCreationParams.fromList(self.readValue() as! [Any?])
     case 165:
-      return PlatformPoint.fromList(self.readValue() as! [Any?])
+      return PlatformMapConfiguration.fromList(self.readValue() as! [Any?])
     case 166:
-      return PlatformSize.fromList(self.readValue() as! [Any?])
+      return PlatformPoint.fromList(self.readValue() as! [Any?])
     case 167:
-      return PlatformColor.fromList(self.readValue() as! [Any?])
+      return PlatformSize.fromList(self.readValue() as! [Any?])
     case 168:
-      return PlatformTileLayer.fromList(self.readValue() as! [Any?])
+      return PlatformColor.fromList(self.readValue() as! [Any?])
     case 169:
-      return PlatformZoomRange.fromList(self.readValue() as! [Any?])
+      return PlatformTileLayer.fromList(self.readValue() as! [Any?])
     case 170:
-      return PlatformBitmapDefaultMarker.fromList(self.readValue() as! [Any?])
+      return PlatformZoomRange.fromList(self.readValue() as! [Any?])
     case 171:
-      return PlatformBitmapBytes.fromList(self.readValue() as! [Any?])
+      return PlatformBitmapDefaultMarker.fromList(self.readValue() as! [Any?])
     case 172:
-      return PlatformBitmapAsset.fromList(self.readValue() as! [Any?])
+      return PlatformBitmapBytes.fromList(self.readValue() as! [Any?])
     case 173:
-      return PlatformBitmapAssetImage.fromList(self.readValue() as! [Any?])
+      return PlatformBitmapAsset.fromList(self.readValue() as! [Any?])
     case 174:
-      return PlatformBitmapAssetMap.fromList(self.readValue() as! [Any?])
+      return PlatformBitmapAssetImage.fromList(self.readValue() as! [Any?])
     case 175:
-      return PlatformBitmapBytesMap.fromList(self.readValue() as! [Any?])
+      return PlatformBitmapAssetMap.fromList(self.readValue() as! [Any?])
     case 176:
+      return PlatformBitmapBytesMap.fromList(self.readValue() as! [Any?])
+    case 177:
       return PlatformBitmapPinConfig.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -2849,71 +2909,74 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? PlatformPolylineGradient {
       super.writeByte(154)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformPatternItem {
+    } else if let value = value as? PlatformPolylineSpan {
       super.writeByte(155)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformTile {
+    } else if let value = value as? PlatformPatternItem {
       super.writeByte(156)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformTileOverlay {
+    } else if let value = value as? PlatformTile {
       super.writeByte(157)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformEdgeInsets {
+    } else if let value = value as? PlatformTileOverlay {
       super.writeByte(158)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformLatLng {
+    } else if let value = value as? PlatformEdgeInsets {
       super.writeByte(159)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformLatLngBounds {
+    } else if let value = value as? PlatformLatLng {
       super.writeByte(160)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformCameraTargetBounds {
+    } else if let value = value as? PlatformLatLngBounds {
       super.writeByte(161)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformGroundOverlay {
+    } else if let value = value as? PlatformCameraTargetBounds {
       super.writeByte(162)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformMapViewCreationParams {
+    } else if let value = value as? PlatformGroundOverlay {
       super.writeByte(163)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformMapConfiguration {
+    } else if let value = value as? PlatformMapViewCreationParams {
       super.writeByte(164)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformPoint {
+    } else if let value = value as? PlatformMapConfiguration {
       super.writeByte(165)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformSize {
+    } else if let value = value as? PlatformPoint {
       super.writeByte(166)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformColor {
+    } else if let value = value as? PlatformSize {
       super.writeByte(167)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformTileLayer {
+    } else if let value = value as? PlatformColor {
       super.writeByte(168)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformZoomRange {
+    } else if let value = value as? PlatformTileLayer {
       super.writeByte(169)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformBitmapDefaultMarker {
+    } else if let value = value as? PlatformZoomRange {
       super.writeByte(170)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformBitmapBytes {
+    } else if let value = value as? PlatformBitmapDefaultMarker {
       super.writeByte(171)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformBitmapAsset {
+    } else if let value = value as? PlatformBitmapBytes {
       super.writeByte(172)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformBitmapAssetImage {
+    } else if let value = value as? PlatformBitmapAsset {
       super.writeByte(173)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformBitmapAssetMap {
+    } else if let value = value as? PlatformBitmapAssetImage {
       super.writeByte(174)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformBitmapBytesMap {
+    } else if let value = value as? PlatformBitmapAssetMap {
       super.writeByte(175)
       super.writeValue(value.toList())
-    } else if let value = value as? PlatformBitmapPinConfig {
+    } else if let value = value as? PlatformBitmapBytesMap {
       super.writeByte(176)
+      super.writeValue(value.toList())
+    } else if let value = value as? PlatformBitmapPinConfig {
+      super.writeByte(177)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)

@@ -1,3 +1,7 @@
+## 2.23.0
+
+* Adds support for `Polyline.spans`.
+
 ## 2.22.2
 
 * Makes a polyline with a gradient or texture again when its width changes or it gains

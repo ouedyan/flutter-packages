@@ -1,3 +1,7 @@
+## 2.21.0
+
+* Adds support for `Polyline.spans`.
+
 ## 2.20.0
 
 * Adds support for `Polyline.gradient` and `Polyline.texture`.

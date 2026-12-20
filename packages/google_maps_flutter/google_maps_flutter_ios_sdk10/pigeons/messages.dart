@@ -277,6 +277,7 @@ class PlatformPolyline {
     required this.width,
     required this.zIndex,
     this.gradient,
+    this.spans,
     this.texture,
   });
 
@@ -299,6 +300,10 @@ class PlatformPolyline {
   /// The gradient drawn along the whole line instead of [color], if any.
   final PlatformPolylineGradient? gradient;
 
+  /// The spans the line is drawn with, one after the other, instead of
+  /// [color] or [gradient], if any.
+  final List<PlatformPolylineSpan>? spans;
+
   /// The image repeated along the line, if any.
   final PlatformBitmap? texture;
 }
@@ -310,6 +315,16 @@ class PlatformPolylineGradient {
 
   final PlatformColor startColor;
   final PlatformColor endColor;
+}
+
+/// Pigeon equivalent of the PolylineSpan class: a stretch of a polyline,
+/// [segments] segments long, its color going from [fromColor] to [toColor].
+class PlatformPolylineSpan {
+  PlatformPolylineSpan({required this.fromColor, required this.toColor, required this.segments});
+
+  final PlatformColor fromColor;
+  final PlatformColor toColor;
+  final int segments;
 }
 
 /// Enumeration of possible types for PatternItem.

@@ -126,6 +126,83 @@ import Testing
     #expect((polylineController.polyline.spans ?? []).isEmpty)
   }
 
+  @Test func spansSetOneStyleSpanEach() {
+    let mapView = PolylineControllerTests.mapView()
+    let polylineController = PolylineControllerTests.updatedController(
+      on: mapView,
+      from: PolylineControllerTests.polyline(
+        patterns: PolylineControllerTests.dotDashPatterns(),
+        gradient: PolylineControllerTests.gradient(),
+        spans: PolylineControllerTests.spans()
+      )
+    )
+
+    // The spans, in order, instead of the gradient and the patterns.
+    let spans = polylineController.polyline.spans ?? []
+    #expect(spans.map { $0.segments } == [1, 2])
+    #expect(spans.allSatisfy { $0.style.stampStyle == nil })
+  }
+
+  @Test func spansOfNoSegmentAreSkipped() {
+    let mapView = PolylineControllerTests.mapView()
+    let polylineController = PolylineControllerTests.updatedController(
+      on: mapView,
+      from: PolylineControllerTests.polyline(
+        spans: [
+          PolylineControllerTests.span(segments: 0),
+          PolylineControllerTests.span(segments: 3),
+        ]
+      )
+    )
+
+    #expect(polylineController.polyline.spans?.map { $0.segments } == [3])
+  }
+
+  @Test func emptySpansFallBackToGradient() {
+    let mapView = PolylineControllerTests.mapView()
+    let polylineController = PolylineControllerTests.updatedController(
+      on: mapView,
+      from: PolylineControllerTests.polyline(
+        gradient: PolylineControllerTests.gradient(),
+        spans: []
+      )
+    )
+
+    #expect(polylineController.polyline.spans?.map { $0.segments } == [1])
+  }
+
+  @Test func textureIsStampedOnEverySpan() {
+    let mapView = PolylineControllerTests.mapView()
+    let polylineController = PolylineControllerTests.updatedController(
+      on: mapView,
+      from: PolylineControllerTests.polyline(
+        spans: PolylineControllerTests.spans(),
+        texture: PlatformBitmapDefaultMarker(hue: 0)
+      )
+    )
+
+    let spans = polylineController.polyline.spans ?? []
+    #expect(spans.count == 2)
+    #expect(spans.allSatisfy { $0.style.stampStyle is GMSTextureStyle })
+  }
+
+  @Test func removingSpansClearsThem() {
+    let mapView = PolylineControllerTests.mapView()
+    let polylineController = PolylineControllerTests.updatedController(
+      on: mapView,
+      from: PolylineControllerTests.polyline(spans: PolylineControllerTests.spans())
+    )
+    #expect(polylineController.polyline.spans?.count == 2)
+
+    polylineController.update(
+      from: PolylineControllerTests.polyline(),
+      assetProvider: TestAssetProvider(),
+      screenScale: 1.0
+    )
+
+    #expect((polylineController.polyline.spans ?? []).isEmpty)
+  }
+
   @Test func updatePolylineSetsVisibilityLast() {
     let polyline = PropertyOrderValidatingPolyline()
     PolylineController.update(
@@ -155,6 +232,7 @@ import Testing
   static func polyline(
     patterns: [PlatformPatternItem] = [],
     gradient: PlatformPolylineGradient? = nil,
+    spans: [PlatformPolylineSpan]? = nil,
     texture: PlatformBitmap? = nil
   ) -> PlatformPolyline {
     return PlatformPolyline(
@@ -169,6 +247,7 @@ import Testing
       width: 4,
       zIndex: 0,
       gradient: gradient,
+      spans: spans,
       texture: texture
     )
   }
@@ -191,6 +270,20 @@ import Testing
       startColor: PlatformColor(red: 0.1, green: 0.16, blue: 0.29, alpha: 1),
       endColor: PlatformColor(red: 0.96, green: 0.65, blue: 0.14, alpha: 1)
     )
+  }
+
+  /// Returns a span of the given length, from one arbitrary color to another.
+  static func span(segments: Int64) -> PlatformPolylineSpan {
+    return PlatformPolylineSpan(
+      fromColor: PlatformColor(red: 0.1, green: 0.16, blue: 0.29, alpha: 1),
+      toColor: PlatformColor(red: 0.96, green: 0.65, blue: 0.14, alpha: 0.55),
+      segments: segments
+    )
+  }
+
+  /// Returns two spans covering the three segments of the test points.
+  static func spans() -> [PlatformPolylineSpan] {
+    return [span(segments: 1), span(segments: 2)]
   }
 
   /// Returns a dot-dash pattern.

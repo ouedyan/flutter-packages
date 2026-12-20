@@ -1214,6 +1214,7 @@ class PlatformPolyline {
     required this.width,
     required this.zIndex,
     this.gradient,
+    this.spans,
     this.texture,
   });
 
@@ -1242,6 +1243,10 @@ class PlatformPolyline {
   /// The gradient drawn along the whole line instead of [color], if any.
   PlatformPolylineGradient? gradient;
 
+  /// The spans the line is drawn with, one after the other, instead of
+  /// [color] or [gradient], if any.
+  List<PlatformPolylineSpan>? spans;
+
   /// The image repeated along the line, if any.
   PlatformBitmap? texture;
 
@@ -1258,6 +1263,7 @@ class PlatformPolyline {
       width,
       zIndex,
       gradient,
+      spans,
       texture,
     ];
   }
@@ -1280,7 +1286,8 @@ class PlatformPolyline {
       width: result[8]! as int,
       zIndex: result[9]! as int,
       gradient: result[10] as PlatformPolylineGradient?,
-      texture: result[11] as PlatformBitmap?,
+      spans: (result[11] as List<Object?>?)?.cast<PlatformPolylineSpan>(),
+      texture: result[12] as PlatformBitmap?,
     );
   }
 
@@ -1304,6 +1311,7 @@ class PlatformPolyline {
         _deepEquals(width, other.width) &&
         _deepEquals(zIndex, other.zIndex) &&
         _deepEquals(gradient, other.gradient) &&
+        _deepEquals(spans, other.spans) &&
         _deepEquals(texture, other.texture);
   }
 
@@ -1313,7 +1321,7 @@ class PlatformPolyline {
 
   @override
   String toString() {
-    return 'PlatformPolyline(polylineId: $polylineId, consumesTapEvents: $consumesTapEvents, color: $color, geodesic: $geodesic, jointType: $jointType, patterns: $patterns, points: $points, visible: $visible, width: $width, zIndex: $zIndex, gradient: $gradient, texture: $texture)';
+    return 'PlatformPolyline(polylineId: $polylineId, consumesTapEvents: $consumesTapEvents, color: $color, geodesic: $geodesic, jointType: $jointType, patterns: $patterns, points: $points, visible: $visible, width: $width, zIndex: $zIndex, gradient: $gradient, spans: $spans, texture: $texture)';
   }
 }
 
@@ -1361,6 +1369,58 @@ class PlatformPolylineGradient {
   @override
   String toString() {
     return 'PlatformPolylineGradient(startColor: $startColor, endColor: $endColor)';
+  }
+}
+
+/// Pigeon equivalent of the PolylineSpan class: a stretch of a polyline,
+/// [segments] segments long, its color going from [fromColor] to [toColor].
+class PlatformPolylineSpan {
+  PlatformPolylineSpan({required this.fromColor, required this.toColor, required this.segments});
+
+  PlatformColor fromColor;
+
+  PlatformColor toColor;
+
+  int segments;
+
+  List<Object?> _toList() {
+    return <Object?>[fromColor, toColor, segments];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static PlatformPolylineSpan decode(Object result) {
+    result as List<Object?>;
+    return PlatformPolylineSpan(
+      fromColor: result[0]! as PlatformColor,
+      toColor: result[1]! as PlatformColor,
+      segments: result[2]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PlatformPolylineSpan || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(fromColor, other.fromColor) &&
+        _deepEquals(toColor, other.toColor) &&
+        _deepEquals(segments, other.segments);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PlatformPolylineSpan(fromColor: $fromColor, toColor: $toColor, segments: $segments)';
   }
 }
 
@@ -2798,71 +2858,74 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is PlatformPolylineGradient) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformPatternItem) {
+    } else if (value is PlatformPolylineSpan) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformTile) {
+    } else if (value is PlatformPatternItem) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformTileOverlay) {
+    } else if (value is PlatformTile) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformEdgeInsets) {
+    } else if (value is PlatformTileOverlay) {
       buffer.putUint8(158);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformLatLng) {
+    } else if (value is PlatformEdgeInsets) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformLatLngBounds) {
+    } else if (value is PlatformLatLng) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformCameraTargetBounds) {
+    } else if (value is PlatformLatLngBounds) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformGroundOverlay) {
+    } else if (value is PlatformCameraTargetBounds) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformMapViewCreationParams) {
+    } else if (value is PlatformGroundOverlay) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformMapConfiguration) {
+    } else if (value is PlatformMapViewCreationParams) {
       buffer.putUint8(164);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformPoint) {
+    } else if (value is PlatformMapConfiguration) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformSize) {
+    } else if (value is PlatformPoint) {
       buffer.putUint8(166);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformColor) {
+    } else if (value is PlatformSize) {
       buffer.putUint8(167);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformTileLayer) {
+    } else if (value is PlatformColor) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformZoomRange) {
+    } else if (value is PlatformTileLayer) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformBitmapDefaultMarker) {
+    } else if (value is PlatformZoomRange) {
       buffer.putUint8(170);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformBitmapBytes) {
+    } else if (value is PlatformBitmapDefaultMarker) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformBitmapAsset) {
+    } else if (value is PlatformBitmapBytes) {
       buffer.putUint8(172);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformBitmapAssetImage) {
+    } else if (value is PlatformBitmapAsset) {
       buffer.putUint8(173);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformBitmapAssetMap) {
+    } else if (value is PlatformBitmapAssetImage) {
       buffer.putUint8(174);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformBitmapBytesMap) {
+    } else if (value is PlatformBitmapAssetMap) {
       buffer.putUint8(175);
       writeValue(buffer, value.encode());
-    } else if (value is PlatformBitmapPinConfig) {
+    } else if (value is PlatformBitmapBytesMap) {
       buffer.putUint8(176);
+      writeValue(buffer, value.encode());
+    } else if (value is PlatformBitmapPinConfig) {
+      buffer.putUint8(177);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -2931,48 +2994,50 @@ class _PigeonCodec extends StandardMessageCodec {
       case 154:
         return PlatformPolylineGradient.decode(readValue(buffer)!);
       case 155:
-        return PlatformPatternItem.decode(readValue(buffer)!);
+        return PlatformPolylineSpan.decode(readValue(buffer)!);
       case 156:
-        return PlatformTile.decode(readValue(buffer)!);
+        return PlatformPatternItem.decode(readValue(buffer)!);
       case 157:
-        return PlatformTileOverlay.decode(readValue(buffer)!);
+        return PlatformTile.decode(readValue(buffer)!);
       case 158:
-        return PlatformEdgeInsets.decode(readValue(buffer)!);
+        return PlatformTileOverlay.decode(readValue(buffer)!);
       case 159:
-        return PlatformLatLng.decode(readValue(buffer)!);
+        return PlatformEdgeInsets.decode(readValue(buffer)!);
       case 160:
-        return PlatformLatLngBounds.decode(readValue(buffer)!);
+        return PlatformLatLng.decode(readValue(buffer)!);
       case 161:
-        return PlatformCameraTargetBounds.decode(readValue(buffer)!);
+        return PlatformLatLngBounds.decode(readValue(buffer)!);
       case 162:
-        return PlatformGroundOverlay.decode(readValue(buffer)!);
+        return PlatformCameraTargetBounds.decode(readValue(buffer)!);
       case 163:
-        return PlatformMapViewCreationParams.decode(readValue(buffer)!);
+        return PlatformGroundOverlay.decode(readValue(buffer)!);
       case 164:
-        return PlatformMapConfiguration.decode(readValue(buffer)!);
+        return PlatformMapViewCreationParams.decode(readValue(buffer)!);
       case 165:
-        return PlatformPoint.decode(readValue(buffer)!);
+        return PlatformMapConfiguration.decode(readValue(buffer)!);
       case 166:
-        return PlatformSize.decode(readValue(buffer)!);
+        return PlatformPoint.decode(readValue(buffer)!);
       case 167:
-        return PlatformColor.decode(readValue(buffer)!);
+        return PlatformSize.decode(readValue(buffer)!);
       case 168:
-        return PlatformTileLayer.decode(readValue(buffer)!);
+        return PlatformColor.decode(readValue(buffer)!);
       case 169:
-        return PlatformZoomRange.decode(readValue(buffer)!);
+        return PlatformTileLayer.decode(readValue(buffer)!);
       case 170:
-        return PlatformBitmapDefaultMarker.decode(readValue(buffer)!);
+        return PlatformZoomRange.decode(readValue(buffer)!);
       case 171:
-        return PlatformBitmapBytes.decode(readValue(buffer)!);
+        return PlatformBitmapDefaultMarker.decode(readValue(buffer)!);
       case 172:
-        return PlatformBitmapAsset.decode(readValue(buffer)!);
+        return PlatformBitmapBytes.decode(readValue(buffer)!);
       case 173:
-        return PlatformBitmapAssetImage.decode(readValue(buffer)!);
+        return PlatformBitmapAsset.decode(readValue(buffer)!);
       case 174:
-        return PlatformBitmapAssetMap.decode(readValue(buffer)!);
+        return PlatformBitmapAssetImage.decode(readValue(buffer)!);
       case 175:
-        return PlatformBitmapBytesMap.decode(readValue(buffer)!);
+        return PlatformBitmapAssetMap.decode(readValue(buffer)!);
       case 176:
+        return PlatformBitmapBytesMap.decode(readValue(buffer)!);
+      case 177:
         return PlatformBitmapPinConfig.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);

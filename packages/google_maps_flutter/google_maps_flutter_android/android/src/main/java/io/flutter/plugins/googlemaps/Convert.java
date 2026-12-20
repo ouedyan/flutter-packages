@@ -675,10 +675,12 @@ class Convert {
   }
 
   /**
-   * Returns the style spans for a polyline's gradient and texture.
+   * Returns the style spans for a polyline's spans, gradient and texture.
    *
-   * <p>The result is empty when the polyline has neither, so that the line is drawn with its plain
-   * color, and otherwise holds a single span covering the whole line.
+   * <p>The result is empty when the polyline has none of them, so that the line is drawn with its
+   * plain color. Spans are drawn one after the other, each over its own number of segments, and the
+   * last one runs to the line's end, as the iOS SDK draws its last span. A gradient or texture
+   * alone is a single span covering the whole line. A texture is stamped on every span.
    */
   @VisibleForTesting
   static @NonNull List<StyleSpan> polylineSpansFromPigeon(
@@ -686,10 +688,43 @@ class Convert {
       @NonNull AssetManager assetManager,
       float density,
       @NonNull BitmapDescriptorFactoryWrapper wrapper) {
+    final List<PlatformPolylineSpan> spans = new ArrayList<>();
+    if (polyline.getSpans() != null) {
+      for (PlatformPolylineSpan span : polyline.getSpans()) {
+        if (span.getSegments() > 0) {
+          spans.add(span);
+        }
+      }
+    }
     final PlatformPolylineGradient gradient = polyline.getGradient();
     final PlatformBitmap texture = polyline.getTexture();
-    if (gradient == null && texture == null) {
+    if (spans.isEmpty() && gradient == null && texture == null) {
       return Collections.emptyList();
+    }
+    final TextureStyle stamp =
+        texture != null
+            ? TextureStyle.newBuilder(toBitmapDescriptor(texture, assetManager, density, wrapper))
+                .build()
+            : null;
+    if (!spans.isEmpty()) {
+      final List<StyleSpan> result = new ArrayList<>(spans.size());
+      final long lineSegments = Math.max(polyline.getPoints().size() - 1, 0);
+      long before = 0;
+      for (int i = 0; i < spans.size(); i++) {
+        final PlatformPolylineSpan span = spans.get(i);
+        final StrokeStyle.Builder style =
+            StrokeStyle.gradientBuilder(
+                (int) span.getFromColor().getArgbValue(), (int) span.getToColor().getArgbValue());
+        if (stamp != null) {
+          style.stamp(stamp);
+        }
+        final boolean last = i == spans.size() - 1;
+        final long segments =
+            last && lineSegments > before ? lineSegments - before : span.getSegments();
+        result.add(new StyleSpan(style.build(), segments));
+        before += span.getSegments();
+      }
+      return result;
     }
     final StrokeStyle.Builder strokeStyle =
         gradient != null
@@ -697,10 +732,8 @@ class Convert {
                 (int) gradient.getStartColor().getArgbValue(),
                 (int) gradient.getEndColor().getArgbValue())
             : StrokeStyle.colorBuilder((int) polyline.getColor().getArgbValue());
-    if (texture != null) {
-      strokeStyle.stamp(
-          TextureStyle.newBuilder(toBitmapDescriptor(texture, assetManager, density, wrapper))
-              .build());
+    if (stamp != null) {
+      strokeStyle.stamp(stamp);
     }
     return Collections.singletonList(new StyleSpan(strokeStyle.build()));
   }

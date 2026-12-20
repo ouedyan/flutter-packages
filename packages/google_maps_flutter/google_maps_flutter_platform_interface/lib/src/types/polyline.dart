@@ -37,6 +37,7 @@ class Polyline implements MapsObject<Polyline> {
     this.zIndex = 0,
     this.onTap,
     this.gradient,
+    this.spans,
     this.texture,
   });
 
@@ -132,6 +133,25 @@ class Polyline implements MapsObject<Polyline> {
   /// `google_maps_flutter_ios_sdk*` implementations; ignored elsewhere.
   final List<Color>? gradient;
 
+  /// Stretches of the polyline drawn one after the other, each with its own
+  /// gradient (or a single color, when [PolylineSpan.from] and
+  /// [PolylineSpan.to] are the same).
+  ///
+  /// Each span covers [PolylineSpan.segments] of the line's segments (a
+  /// segment joins two consecutive [points]), starting where the previous
+  /// span ended. The last span runs to the line's end, whatever its own
+  /// count; spans past the line's end are not drawn. When set and not empty,
+  /// the line is drawn with these spans instead of [color] or [gradient].
+  ///
+  /// One polyline with several spans is joined at its vertices as a single
+  /// line, unlike several polylines meeting end to end.
+  ///
+  /// On iOS, [patterns] are not applied while spans are set.
+  ///
+  /// Only supported on Android and on iOS with the
+  /// `google_maps_flutter_ios_sdk*` implementations; ignored elsewhere.
+  final List<PolylineSpan>? spans;
+
   /// An image repeated along the polyline, stretched to the line's [width].
   ///
   /// The texture is drawn over the line's [color] or [gradient], so a
@@ -163,6 +183,7 @@ class Polyline implements MapsObject<Polyline> {
     int? zIndexParam,
     VoidCallback? onTapParam,
     List<Color>? gradientParam,
+    List<PolylineSpan>? spansParam,
     BitmapDescriptor? textureParam,
   }) {
     return Polyline(
@@ -180,6 +201,7 @@ class Polyline implements MapsObject<Polyline> {
       onTap: onTapParam ?? onTap,
       zIndex: zIndexParam ?? zIndex,
       gradient: gradientParam ?? gradient,
+      spans: spansParam ?? spans,
       texture: textureParam ?? texture,
     );
   }
@@ -192,6 +214,7 @@ class Polyline implements MapsObject<Polyline> {
       patternsParam: List<PatternItem>.of(patterns),
       pointsParam: List<LatLng>.of(points),
       gradientParam: gradient == null ? null : List<Color>.of(gradient!),
+      spansParam: spans == null ? null : List<PolylineSpan>.of(spans!),
     );
   }
 
@@ -222,6 +245,7 @@ class Polyline implements MapsObject<Polyline> {
     json['pattern'] = _patternToJson();
 
     addIfPresent('gradient', gradient?.map((Color color) => color.toARGB32()).toList());
+    addIfPresent('spans', spans?.map((PolylineSpan span) => span.toJson()).toList());
     addIfPresent('texture', texture?.toJson());
 
     return json;
@@ -249,6 +273,7 @@ class Polyline implements MapsObject<Polyline> {
         width == other.width &&
         zIndex == other.zIndex &&
         listEquals(gradient, other.gradient) &&
+        listEquals(spans, other.spans) &&
         texture == other.texture;
   }
 
@@ -270,4 +295,53 @@ class Polyline implements MapsObject<Polyline> {
     }
     return result;
   }
+}
+
+/// A stretch of a [Polyline] drawn with its own gradient, in
+/// [Polyline.spans].
+@immutable
+class PolylineSpan {
+  /// Creates a span of [segments] segments, its color going from [from] to
+  /// [to].
+  ///
+  /// An [AssertionError] is thrown in debug if [segments] is not positive.
+  const PolylineSpan({required this.from, required this.to, required this.segments})
+    : assert(segments > 0, 'A span covers at least one segment');
+
+  /// Creates a span of [segments] segments in a single [color].
+  const PolylineSpan.solid(Color color, {required int segments})
+    : this(from: color, to: color, segments: segments);
+
+  /// The color where the span starts.
+  final Color from;
+
+  /// The color where the span ends.
+  final Color to;
+
+  /// How many of the line's segments the span covers.
+  final int segments;
+
+  /// Converts this object to something serializable in JSON.
+  Object toJson() => <String, Object>{
+    'from': from.toARGB32(),
+    'to': to.toARGB32(),
+    'segments': segments,
+  };
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    return other is PolylineSpan &&
+        from == other.from &&
+        to == other.to &&
+        segments == other.segments;
+  }
+
+  @override
+  int get hashCode => Object.hash(from, to, segments);
+
+  @override
+  String toString() => 'PolylineSpan(from: $from, to: $to, segments: $segments)';
 }

@@ -707,6 +707,39 @@ void main() {
     expect((actualStyled.texture! as PlatformBitmapBytesMap).byteData, texture.byteData);
   });
 
+  test('updatePolylines passes spans in order', () async {
+    const mapId = 1;
+    final (GoogleMapsFlutterIOS maps, MockMapsApi api) = setUpMockMap(mapId: mapId);
+
+    const sure = PolylineSpan(from: Color(0xFF1B2A4A), to: Color(0xFFF5A524), segments: 3);
+    const probable = PolylineSpan.solid(Color(0x8CF5A524), segments: 2);
+    const plain = Polyline(polylineId: PolylineId('plain'));
+    const spanned = Polyline(
+      polylineId: PolylineId('spanned'),
+      spans: <PolylineSpan>[sure, probable],
+    );
+    await maps.updatePolylines(
+      PolylineUpdates.from(const <Polyline>{}, <Polyline>{plain, spanned}),
+      mapId: mapId,
+    );
+
+    final VerificationResult verification = verify(
+      api.updatePolylines(captureAny, captureAny, captureAny),
+    );
+    final toAdd = verification.captured[0] as List<PlatformPolyline>;
+    final PlatformPolyline actualPlain = toAdd.firstWhere((p) => p.polylineId == 'plain');
+    final List<PlatformPolylineSpan> spans = toAdd
+        .firstWhere((p) => p.polylineId == 'spanned')
+        .spans!;
+
+    expect(actualPlain.spans, isNull);
+    expect(spans.map((PlatformPolylineSpan s) => s.segments), <int>[3, 2]);
+    _expectColorsEqual(spans[0].fromColor, sure.from);
+    _expectColorsEqual(spans[0].toColor, sure.to);
+    _expectColorsEqual(spans[1].fromColor, probable.from);
+    _expectColorsEqual(spans[1].toColor, probable.to);
+  });
+
   test('updateTileOverlays passes expected arguments', () async {
     const mapId = 1;
     final (GoogleMapsFlutterIOS maps, MockMapsApi api) = setUpMockMap(mapId: mapId);

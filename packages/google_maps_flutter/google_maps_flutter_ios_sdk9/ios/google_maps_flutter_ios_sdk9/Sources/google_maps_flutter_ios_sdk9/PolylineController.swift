@@ -68,10 +68,12 @@ class PolylineController {
     polyline.map = platformPolyline.visible ? mapView : nil
   }
 
-  /// Returns the style spans for a PlatformPolyline's gradient, texture, or patterns.
+  /// Returns the style spans for a PlatformPolyline's spans, gradient, texture, or patterns.
   ///
-  /// A gradient or texture is drawn as a single span covering the whole line. Patterns are also
-  /// drawn as spans, so they are not applied while a gradient or texture is set.
+  /// Spans are drawn one after the other, each over its own number of segments; the SDK draws
+  /// the last one to the line's end. A gradient or texture alone is drawn as a single span
+  /// covering the whole line. A texture is stamped on every span. Patterns are also drawn as
+  /// spans, so they are not applied while spans, a gradient or a texture are set.
   static func styleSpans(
     for platformPolyline: PlatformPolyline,
     path: GMSPath,
@@ -79,18 +81,38 @@ class PolylineController {
     assetProvider: AssetProvider,
     screenScale: CGFloat
   ) -> [GMSStyleSpan] {
+    let spans = (platformPolyline.spans ?? []).filter { $0.segments > 0 }
     let gradient = platformPolyline.gradient
     let texture = platformPolyline.texture?.createIcon(
       assetProvider: assetProvider,
       screenScale: screenScale
     )
-    guard gradient != nil || texture != nil else {
+    guard !spans.isEmpty || gradient != nil || texture != nil else {
       return GMSStyleSpans(
         path,
         platformPolyline.patterns.map { $0.gmsStrokeStyle(strokeColor: strokeColor) },
         platformPolyline.patterns.map { $0.gmsStyleSpanLength() },
         .rhumb
       )
+    }
+    func stamped(_ style: GMSStrokeStyle) -> GMSStrokeStyle {
+      if let texture = texture {
+        style.stampStyle = GMSTextureStyle(image: texture)
+      }
+      return style
+    }
+    if !spans.isEmpty {
+      return spans.map { span in
+        GMSStyleSpan(
+          style: stamped(
+            GMSStrokeStyle.gradient(
+              from: span.fromColor.toUIColor(),
+              to: span.toColor.toUIColor()
+            )
+          ),
+          segments: Double(span.segments)
+        )
+      }
     }
     let style: GMSStrokeStyle
     if let gradient = gradient {
@@ -101,10 +123,7 @@ class PolylineController {
     } else {
       style = GMSStrokeStyle.solidColor(strokeColor)
     }
-    if let texture = texture {
-      style.stampStyle = GMSTextureStyle(image: texture)
-    }
-    return [GMSStyleSpan(style: style)]
+    return [GMSStyleSpan(style: stamped(style))]
   }
 }
 

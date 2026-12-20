@@ -1,3 +1,8 @@
+## 2.20.0
+
+* Adds `Polyline.spans` and `PolylineSpan`, for drawing one polyline in
+  stretches, each with its own gradient over a number of segments.
+
 ## 2.19.0
 
 * Adds `Polyline.gradient` and `Polyline.texture` for drawing a polyline with a

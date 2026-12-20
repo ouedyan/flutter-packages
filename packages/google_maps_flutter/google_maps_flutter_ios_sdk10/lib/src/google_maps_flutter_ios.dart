@@ -696,6 +696,15 @@ class GoogleMapsFlutterIOS extends GoogleMapsFlutterPlatform {
       jointType: platformJointTypeFromJointType(polyline.jointType),
       patterns: pattern,
       gradient: _platformPolylineGradientFromColors(polyline.gradient),
+      spans: polyline.spans
+          ?.map(
+            (PolylineSpan span) => PlatformPolylineSpan(
+              fromColor: _platformColorFromColor(span.from),
+              toColor: _platformColorFromColor(span.to),
+              segments: span.segments,
+            ),
+          )
+          .toList(),
       texture: switch (polyline.texture) {
         final BitmapDescriptor texture => platformBitmapFromBitmapDescriptor(texture),
         null => null,

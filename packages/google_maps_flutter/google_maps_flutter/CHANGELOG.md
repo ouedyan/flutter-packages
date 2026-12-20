@@ -1,3 +1,9 @@
+## 2.21.0
+
+* Exports `PolylineSpan`, for `Polyline.spans`: one polyline drawn in
+  stretches, each with its own gradient. On iOS, this requires
+  `google_maps_flutter_ios_sdk9` or `google_maps_flutter_ios_sdk10`.
+
 ## 2.20.0
 
 * Adds `Polyline.gradient` and `Polyline.texture` for drawing a polyline with a

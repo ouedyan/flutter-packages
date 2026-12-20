@@ -203,7 +203,9 @@ class ConvertTest {
 
   private fun platformPolyline(
       gradient: PlatformPolylineGradient? = null,
-      texture: PlatformBitmap? = null
+      spans: List<PlatformPolylineSpan>? = null,
+      texture: PlatformBitmap? = null,
+      points: List<PlatformLatLng> = listOf(PlatformLatLng(0.0, 0.0), PlatformLatLng(1.0, 1.0))
   ): PlatformPolyline =
       PlatformPolyline(
           polylineId = "polyline",
@@ -212,14 +214,21 @@ class ConvertTest {
           geodesic = false,
           jointType = PlatformJointType.MITERED,
           patterns = listOf(),
-          points = listOf(PlatformLatLng(0.0, 0.0), PlatformLatLng(1.0, 1.0)),
+          points = points,
           startCap = PlatformCap(PlatformCapType.BUTT_CAP),
           endCap = PlatformCap(PlatformCapType.BUTT_CAP),
           visible = true,
           width = 4,
           zIndex = 0,
           gradient = gradient,
+          spans = spans,
           texture = texture)
+
+  /** Six points, so five segments. */
+  private fun sixPoints(): List<PlatformLatLng> = (0..5).map { PlatformLatLng(it.toDouble(), 0.0) }
+
+  private fun span(segments: Long, from: Long = 0xFF1B2A4A, to: Long = 0xFFF5A524) =
+      PlatformPolylineSpan(PlatformColor(from), PlatformColor(to), segments)
 
   private fun textureBitmap(): PlatformBitmap =
       PlatformBitmap(
@@ -297,6 +306,88 @@ class ConvertTest {
       assertEquals(1, spans.size)
       assertEquals(mockBitmapDescriptor, spans[0].style.stamp?.stamp)
     }
+  }
+
+  @Test
+  fun polylineSpansFromPigeon_spansGiveOneGradientSpanEach() {
+    Mockito.mockStatic(StrokeStyle::class.java, Mockito.CALLS_REAL_METHODS).use { strokeStyle ->
+      val spans =
+          Convert.polylineSpansFromPigeon(
+              platformPolyline(
+                  gradient =
+                      PlatformPolylineGradient(
+                          PlatformColor(0xFF000000), PlatformColor(0xFFFFFFFF)),
+                  spans = listOf(span(2), span(3, from = 0x8CF5A524, to = 0x8CF5A524)),
+                  points = sixPoints()),
+              assetManager,
+              1f,
+              bitmapDescriptorFactoryWrapper)
+
+      strokeStyle.verify { StrokeStyle.gradientBuilder(0xFF1B2A4A.toInt(), 0xFFF5A524.toInt()) }
+      strokeStyle.verify { StrokeStyle.gradientBuilder(0x8CF5A524.toInt(), 0x8CF5A524.toInt()) }
+      // The spans, not the whole line's gradient
+      strokeStyle.verify(
+          { StrokeStyle.gradientBuilder(0xFF000000.toInt(), 0xFFFFFFFF.toInt()) }, never())
+      assertEquals(listOf(2.0, 3.0), spans.map { it.segments })
+      assertNull(spans[0].style.stamp)
+    }
+  }
+
+  @Test
+  fun polylineSpansFromPigeon_lastSpanRunsToTheLineEnd() {
+    val short =
+        Convert.polylineSpansFromPigeon(
+            platformPolyline(spans = listOf(span(2), span(1)), points = sixPoints()),
+            assetManager,
+            1f,
+            bitmapDescriptorFactoryWrapper)
+    val long =
+        Convert.polylineSpansFromPigeon(
+            platformPolyline(spans = listOf(span(3), span(9)), points = sixPoints()),
+            assetManager,
+            1f,
+            bitmapDescriptorFactoryWrapper)
+
+    // Five segments: the last span covers what the others leave, as on iOS
+    assertEquals(listOf(2.0, 3.0), short.map { it.segments })
+    assertEquals(listOf(3.0, 2.0), long.map { it.segments })
+  }
+
+  @Test
+  fun polylineSpansFromPigeon_spansOfNoSegmentAreSkipped() {
+    val spans =
+        Convert.polylineSpansFromPigeon(
+            platformPolyline(spans = listOf(span(0), span(5)), points = sixPoints()),
+            assetManager,
+            1f,
+            bitmapDescriptorFactoryWrapper)
+
+    assertEquals(listOf(5.0), spans.map { it.segments })
+  }
+
+  @Test
+  fun polylineSpansFromPigeon_emptySpansFallBackToColor() {
+    val spans =
+        Convert.polylineSpansFromPigeon(
+            platformPolyline(spans = listOf()), assetManager, 1f, bitmapDescriptorFactoryWrapper)
+
+    assertEquals(0, spans.size)
+  }
+
+  @Test
+  fun polylineSpansFromPigeon_textureIsStampedOnEverySpan() {
+    whenever(bitmapDescriptorFactoryWrapper.fromBitmap(any())).thenReturn(mockBitmapDescriptor)
+
+    val spans =
+        Convert.polylineSpansFromPigeon(
+            platformPolyline(
+                spans = listOf(span(2), span(3)), texture = textureBitmap(), points = sixPoints()),
+            assetManager,
+            1f,
+            bitmapDescriptorFactoryWrapper)
+
+    assertEquals(2, spans.size)
+    spans.forEach { assertEquals(mockBitmapDescriptor, it.style.stamp?.stamp) }
   }
 
   @Test
