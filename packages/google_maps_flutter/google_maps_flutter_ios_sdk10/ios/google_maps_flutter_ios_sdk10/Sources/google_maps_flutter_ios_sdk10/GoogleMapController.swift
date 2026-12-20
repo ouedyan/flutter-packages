@@ -431,6 +431,10 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
   ) {
     Task {
       try await dartCallbackHandler.didTapPointOfInterest(withPlaceIdentifier: placeID)
+      // The SDK gives a tap on one of its own places to this method alone,
+      // so a map that places things where it is tapped lost every tap on a
+      // labelled place. The tap is the map's too, at the place's position.
+      try await dartCallbackHandler.didTap(at: PlatformLatLng.make(from: location))
     }
   }
 
