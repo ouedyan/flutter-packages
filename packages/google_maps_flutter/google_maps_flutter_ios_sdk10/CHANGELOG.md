@@ -1,3 +1,7 @@
+## 2.21.1
+
+* Fixes padding given with the map being ignored by the camera until it changes.
+
 ## 2.21.0
 
 * Adds support for `Polyline.spans`.

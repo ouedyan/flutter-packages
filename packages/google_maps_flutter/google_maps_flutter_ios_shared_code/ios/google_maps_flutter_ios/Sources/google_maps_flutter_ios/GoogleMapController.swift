@@ -287,8 +287,29 @@ public class GoogleMapController: NSObject, GMSMapViewDelegate, FlutterPlatformV
       isObservingFrame = false
       mapView.removeObserver(self, forKeyPath: "frame")
       mapView.moveCamera(GMSCameraUpdate.setCamera(mapView.camera))
+      setPaddingUntilUsed(framesLeft: 120)
     } else {
       super.observeValue(forKeyPath: keyPath, of: object, change: change, context: context)
+    }
+  }
+
+  /// Sets the map's padding again, once per frame, until the SDK uses it.
+  ///
+  /// The SDK keeps padding set before the map's first frame but goes on placing the camera as if
+  /// there were none, for as long as the map lives: the target is drawn in the middle of the whole
+  /// view instead of the middle of what the padding leaves, and bounds are fitted there too.
+  private func setPaddingUntilUsed(framesLeft: Int) {
+    let padding = mapView.padding
+    let visible = mapView.bounds.inset(by: padding)
+    let target = mapView.projection.point(for: mapView.camera.target)
+    let used = abs(target.x - visible.midX) < 1 && abs(target.y - visible.midY) < 1
+    if used || visible.isEmpty || framesLeft == 0 {
+      return
+    }
+    mapView.padding = .zero
+    mapView.padding = padding
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 / 60) { [weak self] in
+      self?.setPaddingUntilUsed(framesLeft: framesLeft - 1)
     }
   }
 
